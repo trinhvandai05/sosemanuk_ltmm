@@ -21,7 +21,7 @@ int giai_ma_des_cbc(const unsigned char ban_ma[], int do_dai_ma, const int khoa[
 
     for (k = 0; k < so_khoi; k++) {
         bytes_sang_bit(&ban_ma[k * 8], 8, khoi_c);
-        giai_ma_khoi_des(khoi_c, khoa, giai_ma_tam, 0);
+        giai_ma_khoi_des(khoi_c, khoa, giai_ma_tam, in_trang_thai);
         xor_mang(giai_ma_tam, truoc, khoi_m, 64);
         bit_sang_bytes(khoi_m, 64, &dem_ro[k * 8]);
 

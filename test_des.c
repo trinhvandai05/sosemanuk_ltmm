@@ -259,6 +259,108 @@ static int test_des_cbc(void) {
     return 1;
 }
 
+static int nhap_hex_64(const char *loi_nhac, char hex[18], int bits[64]) {
+    int do_dai = 0, i;
+    char c;
+
+    printf("%s", loi_nhac);
+    fflush(stdout);
+    if (fgets(hex, 18, stdin) == NULL) {
+        printf("Khong doc duoc du lieu.\n");
+        return 0;
+    }
+
+    while (hex[do_dai] != '\0') {
+        do_dai++;
+    }
+    if (do_dai > 0 && hex[do_dai - 1] == '\n') {
+        hex[--do_dai] = '\0';
+    }
+    if (do_dai > 0 && hex[do_dai - 1] == '\r') {
+        hex[--do_dai] = '\0';
+    }
+    if (do_dai != 16) {
+        printf("Can nhap dung 16 ky tu hex (64 bit).\n");
+        return 0;
+    }
+
+    for (i = 0; i < do_dai; i++) {
+        c = hex[i];
+        if (!((c >= '0' && c <= '9') ||
+              (c >= 'A' && c <= 'F') ||
+              (c >= 'a' && c <= 'f'))) {
+            printf("Du lieu khong hop le, chi nhap ky tu hex 0-9, A-F.\n");
+            return 0;
+        }
+    }
+
+    hex_sang_bit(hex, bits, 64);
+    return 1;
+}
+
+static int chay_du_lieu_nhap(void) {
+    char ban_ro[1018];
+    unsigned char ban_ro_bytes[1016];
+    unsigned char ban_ma[1024];
+    unsigned char ban_giai_ma[1017];
+    int khoa[64], iv[64];
+    int do_dai_ro = 0, do_dai_ma, do_dai_giai, i;
+    char hex_khoa[18], hex_iv[18];
+
+    printf("\nNhap noi dung muon ma hoa (toi da 1016 byte): ");
+    fflush(stdout);
+    if (fgets(ban_ro, sizeof(ban_ro), stdin) == NULL) {
+        printf("Khong doc duoc noi dung.\n");
+        return 0;
+    }
+
+    while (ban_ro[do_dai_ro] != '\0') {
+        do_dai_ro++;
+    }
+    if (do_dai_ro > 0 && ban_ro[do_dai_ro - 1] == '\n') {
+        ban_ro[--do_dai_ro] = '\0';
+    }
+    if (do_dai_ro > 0 && ban_ro[do_dai_ro - 1] == '\r') {
+        ban_ro[--do_dai_ro] = '\0';
+    }
+    if (do_dai_ro > 1016) {
+        printf("Noi dung dai qua, vui long nhap toi da 1016 byte.\n");
+        return 0;
+    }
+
+    for (i = 0; i < do_dai_ro; i++) {
+        ban_ro_bytes[i] = (unsigned char)ban_ro[i];
+    }
+
+    if (!nhap_hex_64("Nhap khoa DES (16 ky tu hex): ", hex_khoa, khoa)) {
+        return 0;
+    }
+    if (!nhap_hex_64("Nhap IV (16 ky tu hex): ", hex_iv, iv)) {
+        return 0;
+    }
+
+    bit_sang_hex(khoa, 64, hex_khoa);
+    bit_sang_hex(iv, 64, hex_iv);
+
+    printf("\nKhoa dang dung: %s\n", hex_khoa);
+    printf("IV dang dung:   %s\n", hex_iv);
+    printf("\n=== BAT DAU MA HOA ===\n");
+    do_dai_ma = ma_hoa_des_cbc(ban_ro_bytes, do_dai_ro, khoa, iv, ban_ma, 1);
+
+    printf("\nBan ma (%d byte): ", do_dai_ma);
+    in_hex_bytes(ban_ma, do_dai_ma);
+    printf("\n\n=== BAT DAU GIAI MA ===\n");
+    do_dai_giai = giai_ma_des_cbc(ban_ma, do_dai_ma, khoa, iv, ban_giai_ma, 1);
+    if (do_dai_giai < 0) {
+        printf("Giai ma that bai.\n");
+        return 0;
+    }
+
+    ban_giai_ma[do_dai_giai] = '\0';
+    printf("\nNoi dung giai ma (%d byte): \"%s\"\n", do_dai_giai, ban_giai_ma);
+    return 1;
+}
+
 int main(void) {
     int pass = 1;
 
@@ -283,6 +385,10 @@ int main(void) {
         printf("KET QUA: CO TEST BI FAIL!\n");
     }
     printf("==================================================\n");
+
+    if (!chay_du_lieu_nhap()) {
+        return 1;
+    }
 
     return pass ? 0 : 1;
 }
